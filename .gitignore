@@ -1,0 +1,71 @@
+# ============================================================================
+# .gitignore for Semantic Search Module
+# CS-4015 Agentic AI - Homework 1, Phase 1
+# ============================================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+*.whl
+
+# --- Virtual Environment ---
+venv/
+env/
+.venv/
+.env
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cursor/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Project Specific ---
+# Vector store data (generated at runtime)
+Vector_Store/faiss_index/
+Vector_Store/chroma_db/
+Vector_Store/*.faiss
+Vector_Store/*.pkl
+
+# Embeddings cache (generated at runtime)
+embeddings/cache/
+embeddings/*.pkl
+embeddings/*.npy
+
+# Uploaded data (user-provided at runtime)
+data/uploads/
+data/*.txt
+data/*.pdf
+data/*.docx
+data/*.md
+!data/README.md
+
+# Experiment outputs
+experiments/results/
+experiments/outputs/
+experiments/*.json
+experiments/*.csv
+
+# Logs
+*.log
+logs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model cache
+models/
+.cache/

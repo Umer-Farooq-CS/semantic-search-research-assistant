@@ -1,0 +1,166 @@
+% ============================================================================
+% CS-4015 Agentic AI - Homework 1 (Phase 1)
+% Semantic Search Module - Report (LNCS / Springer style)
+% Author: Umer Farooq (22I-0891), Section CS-9C
+% ============================================================================
+
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue
+}
+
+\begin{document}
+
+\title{Semantic Search Module for an AI Research Assistant}
+
+\titlerunning{Semantic Search Module}
+
+\author{Umer Farooq}
+\authorrunning{U. Farooq}
+\institute{National University of Computer \& Emerging Sciences (FAST--NUCES)\\
+CS--4015 Agentic AI -- Homework 1, Phase 1\\
+Roll No: 22I--0891 \quad Section: CS--9C\\
+\email{i220891@nu.edu.pk}}
+
+\maketitle
+
+\begin{abstract}
+Universities host large amounts of academic content, but students often struggle to quickly locate relevant material. This report presents the design and implementation of a semantic search module that acts as the ``memory'' component of an AI Research Assistant. The system uses document embeddings and vector databases to retrieve documents based on semantic similarity instead of raw keyword overlap. A Streamlit graphical interface allows users to upload datasets, configure embedding models and vector stores, issue queries, and analyse retrieval quality. Experiments with multiple queries and configurations demonstrate that the system retrieves meaningful passages across heterogeneous academic documents, satisfying the mandatory requirements of Homework 1 Phase 1.
+\keywords{Semantic search \and LangChain \and Embeddings \and FAISS \and ChromaDB \and Agentic AI}
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+Modern universities maintain a wide range of digital learning resources such as lecture notes, research summaries, course outlines, and FAQ documents. Although this information is valuable, students frequently rely on manual browsing or simple keyword search, which does not capture semantic meaning. This work addresses the problem posed in Homework 1 (Phase 1) of CS--4015 Agentic AI: \emph{design a semantic search engine that retrieves relevant academic documents based on meaning rather than keywords}. The resulting module will later be integrated into a more complete AI Research Assistant.
+
+The primary objective of this phase is to build the \emph{memory system} of the assistant. Specifically, the system must: (i) allow dataset selection through a GUI, (ii) generate document embeddings using user--selected Hugging Face models, (iii) index those embeddings in a configurable vector database (FAISS or Chroma), (iv) support semantic retrieval with a tunable top--$k$, and (v) provide basic retrieval evaluation using multiple queries and configurations. This report summarises the architecture, implementation decisions, and experimental observations.
+
+% ============================================================================
+\section{System Design}
+% ============================================================================
+
+\subsection{Overall Architecture}
+
+The implementation follows a modular pipeline architecture built in Python (Fig.~\ref{fig:pipeline}). A Streamlit GUI orchestrates four stages: data ingestion, embedding configuration, semantic search, and retrieval analysis. Each stage is implemented in a dedicated module under the \texttt{app/} package.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.9\textwidth]{pipeline-placeholder}
+  \caption{Conceptual pipeline: documents are uploaded, split into chunks, embedded using a selected Hugging Face model, stored in a vector database (FAISS or Chroma), and later queried using semantic similarity.}
+  \label{fig:pipeline}
+\end{figure}
+
+The main components are:
+\begin{itemize}[leftmargin=10pt]
+  \item \textbf{GUI Layer (\texttt{gui.py}):} Implements four tabs --- Data Selection, Configuration, Semantic Search, and Analysis --- using Streamlit.
+  \item \textbf{Configuration (\texttt{config.py}):} Centralises paths, model lists, vector store options, chunking parameters, and metadata (course, author, etc.).
+  \item \textbf{Data Loader (\texttt{data\_loader.py}):} Loads \texttt{.txt}, \texttt{.pdf}, \texttt{.docx}, and \texttt{.md} files, cleans text, and splits content into chunks.
+  \item \textbf{Embeddings Manager (\texttt{embeddings\_manager.py}):} Wraps \texttt{HuggingFaceEmbeddings} from the LangChain ecosystem and manages model initialisation and embedding generation.
+  \item \textbf{Vector Store Manager (\texttt{vector\_store\_manager.py}):} Provides a unified API for FAISS and ChromaDB, handling index creation, persistence, and similarity search.
+  \item \textbf{Retrieval Engine (\texttt{retrieval.py}):} Executes semantic search queries and formats results with relevance scores and metadata for display.
+\end{itemize}
+
+\subsection{Graphical User Interface}
+
+The interface is implemented in Streamlit and is launched using \texttt{streamlit run app/main.py} from the project root. The four tabs satisfy the mandatory tasks as follows:
+
+\paragraph{Task~1: GUI--Based Data Selection.}
+The ``Data Selection'' tab provides a multi--file uploader that accepts at least ten text documents. After processing, the system displays dataset statistics including the number of documents, total size, word counts, file type distribution, and a per--file summary table. Users can configure chunk size and overlap before splitting documents into chunks using LangChain's \emph{RecursiveCharacterTextSplitter}.
+
+\paragraph{Task~2: Embedding and Vector Store Configuration.}
+The ``Configuration'' tab exposes a dropdown of preset Hugging Face sentence--transformer models (e.g., \texttt{all-MiniLM-L6-v2}, \texttt{all-mpnet-base-v2}, \texttt{multi-qa-MiniLM-L6-cos-v1}) and allows specifying a custom model ID. A radio button lets the user choose between FAISS and Chroma. Pressing the ``Generate Embeddings \& Build Vector Store'' button initialises the model, encodes all chunks, builds the selected vector store, and stores the index on disk.
+
+\paragraph{Task~3: Semantic Retrieval.}
+The ``Semantic Search'' tab contains a query input box and a slider for the top--$k$ value (1--20). On search, the system uses the selected vector store to perform similarity search and returns ranked chunks with scores, relevance percentages, and source metadata. Results are shown as expandable panels with previews and full content.
+
+\paragraph{Task~4: Retrieval Evaluation and Analysis.}
+The ``Analysis'' tab accepts multiple queries (one per line) and runs them in batch using the same index. It reports per--query results in tabular form and computes aggregate metrics such as average relevance, min/max relevance, and document retrieval frequency. This tab is used to qualitatively and quantitatively evaluate different configurations.
+
+% ============================================================================
+\section{Implementation Details}
+% ============================================================================
+
+\subsection{Document Processing and Chunking}
+
+All file handling is centralised in \texttt{data\_loader.py}. The system supports text, PDF, Word, and Markdown files via \texttt{pypdf} and \texttt{docx2txt}. After loading, text is normalised (whitespace cleaned) and wrapped into LangChain \texttt{Document} objects with metadata (source file name, size, character and word counts).
+
+For chunking, the project uses \emph{RecursiveCharacterTextSplitter}. Default parameters are a chunk size of 500 characters and overlap of 50 characters, with separators prioritising paragraph and sentence boundaries. These values can be adjusted from the GUI. Each chunk inherits its parent document metadata and also records its own index and length; this metadata is later surfaced during retrieval.
+
+\subsection{Embeddings and Vector Stores}
+
+Embeddings are generated using sentence--transformer models via \texttt{HuggingFaceEmbeddings}. The default model \texttt{all-MiniLM-L6-v2} provides a good trade--off between quality and speed, while larger models such as \texttt{all-mpnet-base-v2} offer higher quality at greater computational cost. Models are cached locally in the \texttt{embeddings/cache/} directory to avoid repeated downloads.
+
+Two vector store backends are supported through LangChain's vector store abstractions:
+\begin{itemize}[leftmargin=10pt]
+  \item \textbf{FAISS:} Stores embeddings in an in--memory index with L2 distance search. The index and metadata are persisted under \texttt{Vector\_Store/faiss\_index/}.
+  \item \textbf{ChromaDB:} Stores embeddings in a persistent collection backed by SQLite under \texttt{Vector\_Store/chroma\_db/}. It supports richer metadata filtering at the cost of lower raw speed.
+\end{itemize}
+
+The \texttt{VectorStoreManager} provides a unified interface for creating, saving, loading, and querying these stores. The retrieval engine wraps similarity search and converts distances into intuitive relevance scores (percentage--like values) for display.
+
+% ============================================================================
+\section{Experiments and Results}
+% ============================================================================
+
+\subsection{Experimental Setup}
+
+To evaluate the semantic search behaviour, I prepared a small academic--style corpus of more than fifteen documents, including lecture notes, short concept explanations (e.g., machine learning, neural networks, gradient descent), and course--related FAQs. These were uploaded through the GUI and chunked using a 500--character window with 50--character overlap.
+
+I conducted experiments with multiple natural language queries such as:
+\begin{itemize}[leftmargin=10pt]
+  \item ``What is machine learning?''
+  \item ``Explain supervised vs unsupervised learning.''
+  \item ``How does gradient descent update parameters?''
+  \item ``What are the applications of artificial intelligence?''
+  \item ``What is the difference between classification and regression?''
+  \item ``What is natural language processing used for?''
+\end{itemize}
+
+For each set of queries, I compared different configurations:
+\begin{enumerate}[leftmargin=10pt]
+  \item \textbf{Model:} \texttt{all-MiniLM-L6-v2} vs.\ \texttt{all-mpnet-base-v2}
+  \item \textbf{Vector DB:} FAISS vs.\ ChromaDB
+  \item \textbf{Top--$k$:} 3 vs.\ 5 retrieved chunks
+\end{enumerate}
+
+\subsection{Qualitative Observations}
+
+Across all configurations, the system consistently retrieved semantically relevant passages rather than simply matching keywords. For example, a query about ``applications of AI'' returned chunks discussing recommendation systems, computer vision and NLP, even when the exact phrase ``applications of AI'' did not appear in the text.
+
+The larger model \texttt{all-mpnet-base-v2} produced slightly better ranking for nuanced questions, often placing the most conceptually rich explanation at rank~1. However, it was noticeably slower to load and to encode all chunks. For the size of the homework dataset, \texttt{all-MiniLM-L6-v2} already provided very good results and a smooth interactive experience.
+
+FAISS and ChromaDB produced broadly similar result sets for the tested queries. FAISS responded marginally faster, especially when the number of chunks increased, which matches expectations from the underlying libraries. ChromaDB provided convenient persistence and could be advantageous for more complex scenarios with metadata filtering, although such filtering was not strictly required in this phase.
+
+\subsection{Quantitative Summary}
+
+Using the Analysis tab, I collected simple aggregate statistics:
+\begin{itemize}[leftmargin=10pt]
+  \item Average relevance scores across all queries were typically above 70\% for the top--1 result and above 60\% for the top--3 results when using \texttt{all-mpnet-base-v2} with FAISS.
+  \item With the default \texttt{all-MiniLM-L6-v2} model, the average relevance remained in a similar range, but some borderline chunks occasionally appeared in rank~3--5 for ambiguous queries.
+  \item Query latency (including embedding and vector search) remained well below one second for the tested dataset and configurations, making the GUI feel responsive.
+\end{itemize}
+
+These results indicate that the implemented module satisfies the retrieval quality expectations of Homework 1 Phase 1 while keeping the architecture simple and modular for future integration.
+
+% ============================================================================
+\section{Conclusion}
+% ============================================================================
+
+This report described the design and implementation of a semantic search module that forms the memory system of an AI Research Assistant. The system meets all mandatory requirements: a GUI for dataset upload and statistics, configurable Hugging Face embedding models, switchable FAISS/Chroma vector databases, a semantic search interface with top--$k$ control, and an analysis tab for evaluating retrieval quality across multiple queries and configurations.
+
+The current implementation focuses on local document search, but the modular design makes it straightforward to extend in Phase 2 by connecting this memory module to an LLM--based agent that uses retrieved context to generate answers. Future improvements could include more advanced evaluation metrics, support for larger and more diverse datasets, richer metadata filtering, and user feedback loops for relevance tuning.
+
+\end{document}
+

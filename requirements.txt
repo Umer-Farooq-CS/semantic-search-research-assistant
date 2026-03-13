@@ -1,0 +1,35 @@
+# ============================================================================
+# Requirements for Semantic Search Module
+# CS-4015 Agentic AI - Homework 1, Phase 1
+# Author: Umer Farooq (22I-0891) | Section: CS-9C
+# ============================================================================
+
+# --- Core Framework ---
+streamlit>=1.30.0                 # Web-based GUI framework
+
+# --- LangChain Ecosystem ---
+langchain>=0.2.0                  # Core LangChain framework
+langchain-community>=0.2.0        # Community integrations (FAISS, loaders)
+langchain-huggingface>=0.0.3      # HuggingFace embeddings integration
+langchain-chroma>=0.1.0           # ChromaDB integration for LangChain
+langchain-text-splitters>=0.0.1   # Text splitters (RecursiveCharacterTextSplitter)
+
+# --- Embeddings & ML ---
+sentence-transformers>=2.2.0     # HuggingFace sentence embedding models
+huggingface-hub>=0.20.0          # HuggingFace model hub access
+torch>=2.0.0                     # PyTorch (required by sentence-transformers)
+
+# --- Vector Databases ---
+faiss-cpu>=1.7.4                 # FAISS vector similarity search
+chromadb>=0.4.0                  # Chroma vector database
+
+# --- Document Loaders ---
+pypdf>=4.0.0                     # PDF document loading
+python-docx>=1.0.0               # DOCX document loading
+docx2txt>=0.8                    # Alternative DOCX text extraction
+unstructured>=0.10.0             # General document parsing
+
+# --- Utilities ---
+numpy>=1.24.0                    # Numerical operations
+pandas>=2.0.0                    # Data manipulation and display
+python-dotenv>=1.0.0             # Environment variable management
